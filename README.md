@@ -106,13 +106,14 @@ switched on with nothing to say it no longer works. To fix it:
 Requires Xcode (or Command Line Tools) with Swift 6 and macOS 14+.
 
 ```bash
-swift test                        # unit tests for the pure core
-./scripts/build-app.sh            # release build → dist/TabPanes.app
-./scripts/build-app.sh --run      # build and relaunch
-./scripts/build-app.sh --debug    # debug build, faster to iterate on
-./scripts/build-app.sh --icon     # re-render the app icon first
-./scripts/build-app.sh --install  # release build → /Applications
-./scripts/build-app.sh --dmg      # release build → dist/TabPanes-<version>.dmg
+swift test                                # unit tests for the pure core
+./scripts/build-app.sh                    # release build → dist/TabPanes.app
+./scripts/build-app.sh --run              # build and relaunch
+./scripts/build-app.sh --debug            # debug build, faster to iterate on
+./scripts/build-app.sh --icon             # re-render the app icon first
+./scripts/build-app.sh --install          # release build → /Applications
+./scripts/build-app.sh --dmg              # release build → dist/TabPanes-<version>.dmg
+./scripts/build-app.sh --dmg --notarize   # release build → dist/TabPanes-<version>.dmg and notarized with apple
 ```
 
 `--install` quits the running app, copies the release bundle to
