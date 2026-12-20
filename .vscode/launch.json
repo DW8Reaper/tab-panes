@@ -1,0 +1,44 @@
+{
+  "configurations": [
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Debug TabPanes",
+      "target": "TabPanes",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug TabPanes"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Release TabPanes",
+      "target": "TabPanes",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release TabPanes"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Debug StackSpike",
+      "target": "StackSpike",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug StackSpike"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "name": "Release StackSpike",
+      "target": "StackSpike",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release StackSpike"
+    }
+  ]
+}
