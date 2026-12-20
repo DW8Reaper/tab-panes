@@ -1,5 +1,8 @@
 # TabPanes
 
+- [TabPanes homepage](https://mangledbits.com/tabpanes)
+- [Support development](https://mangledbits.com/#support)
+
 A macOS menu-bar agent that adds **tiled panes and tab bars on top of your real
 Mission Control Spaces**. It augments Spaces rather than replacing them: each
 Space (per display) is either `native` — completely untouched — or `tabbed`, with a
