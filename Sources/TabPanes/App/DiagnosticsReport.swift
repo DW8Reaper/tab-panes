@@ -232,9 +232,12 @@ struct DiagnosticsReport {
                 // A pane member holding its tab while a dialog flips its attributes:
                 // the raw classification says floating, the diagram and the header say
                 // P1. Say both, or the report contradicts itself in a bug report.
-                if controller.isHoldingTab(entry.snapshot.windowID),
-                   let location = controller.paneLocation(of: entry.snapshot.windowID) {
-                    status = "tabbable (held — reads as \(reason)) — \(location.locator)\(elsewhere(location.key))"
+                // The other member that reads as floating is a floating tab.
+                if let location = controller.paneLocation(of: entry.snapshot.windowID) {
+                    let kind = controller.isHoldingTab(entry.snapshot.windowID)
+                        ? "tabbable (held — reads as \(reason))"
+                        : "floating tab (\(reason))"
+                    status = "\(kind) — \(location.locator)\(elsewhere(location.key))"
                 } else {
                     status = "floating — \(reason)"
                 }

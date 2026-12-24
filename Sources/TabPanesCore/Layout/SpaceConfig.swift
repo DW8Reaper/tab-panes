@@ -224,11 +224,22 @@ public struct ColumnStacks: Equatable, Sendable {
     public private(set) var panes: [PaneID: [WindowID]]
     /// The raised window of each non-empty pane.
     public private(set) var active: [PaneID: WindowID]
+    /// The pane each window was in when `reconcile` dropped it, so one that comes back —
+    /// restored from the Dock, or floating with floating tabs switched on again — returns
+    /// there. Session-only, and never pruned: a minimized window is absent from the
+    /// inventory exactly like a closed one, and an entry costs a few bytes.
+    public private(set) var departed: [WindowID: PaneID]
 
-    public init(tree: PaneNode, panes: [PaneID: [WindowID]] = [:], active: [PaneID: WindowID] = [:]) {
+    public init(
+        tree: PaneNode,
+        panes: [PaneID: [WindowID]] = [:],
+        active: [PaneID: WindowID] = [:],
+        departed: [WindowID: PaneID] = [:]
+    ) {
         self.tree = tree
         self.panes = panes
         self.active = active
+        self.departed = departed
         normalize()
     }
 
@@ -342,6 +353,8 @@ public struct ColumnStacks: Equatable, Sendable {
     }
 
     public mutating func remove(_ windowID: WindowID) {
+        // Taken out or moved on purpose, which outranks where it once was.
+        departed[windowID] = nil
         for id in paneIDs where panes[id]?.contains(windowID) == true {
             let position = panes[id]?.firstIndex(of: windowID)
             panes[id]?.removeAll { $0 == windowID }
@@ -421,20 +434,44 @@ public struct ColumnStacks: Equatable, Sendable {
 
     /// Drops windows that no longer exist and adopts newly eligible ones into the
     /// pane with the fewest windows.
-    public mutating func reconcile(withLiveWindows live: [WindowID], adoptNew: Bool) {
+    ///
+    /// - Parameters:
+    ///   - floating: the windows whose tab is a floating one. We never raise or frame
+    ///     those to match the model, so a pane one joins or leaves takes its active tab
+    ///     from the screen instead: the first of `frontToBack` it holds. Otherwise closing
+    ///     a dialog would raise the *neighbouring* tab over the window it stood on.
+    ///   - frontToBack: the on-screen windows. Only read for `floating`.
+    public mutating func reconcile(
+        withLiveWindows live: [WindowID],
+        adoptNew: Bool,
+        floating: Set<WindowID> = [],
+        frontToBack: [WindowID] = []
+    ) {
+        var followsScreen: Set<PaneID> = []
         let liveSet = Set(live)
         for windowID in allWindows where !liveSet.contains(windowID) {
+            guard let pane = pane(of: windowID) else { continue }
+            if floating.contains(windowID), isActive(windowID) { followsScreen.insert(pane) }
             remove(windowID)
+            departed[windowID] = pane
         }
-        guard adoptNew else { return }
         let known = Set(allWindows)
         for windowID in live where !known.contains(windowID) {
+            // Back where it was. Not a *new* window, so `adoptNew` has no say.
+            let previous = departed[windowID].flatMap { tree.contains($0) ? $0 : nil }
             // First minimum, so a tie keeps the earliest pane in flat order rather
             // than depending on dictionary iteration.
-            guard let target = paneIDs.min(by: { windows(inPane: $0).count < windows(inPane: $1).count }) else { continue }
+            guard let target = previous ?? (adoptNew
+                ? paneIDs.min(by: { windows(inPane: $0).count < windows(inPane: $1).count })
+                : nil) else { continue }
             // A window that just appeared is the one the user is looking at, so
             // it becomes active — but it is appended, keeping tab order stable.
             assign(windowID, to: target)
+            if floating.contains(windowID) { followsScreen.insert(target) }
+        }
+        for pane in followsScreen {
+            let members = windows(inPane: pane)
+            if let front = frontToBack.first(where: members.contains) { active[pane] = front }
         }
     }
 

@@ -275,7 +275,7 @@ Expose `var isAvailable: Bool` per symbol; the app must remain fully functional 
 ### `Model/WindowClassifier.swift`
 Tab-eligible only if: `kAXSubrole == kAXStandardWindowSubrole`, `kCGWindowLayer == 0`, resizable, not fullscreen, and the owning bundle ID is not in the exclusion list.
 
-Everything else — `AXDialog`, `AXSystemDialog`, `AXFloatingWindow`, sheets, non-resizable panels, unknown subroles — is **floating**: never framed, never stacked, never given a tab. This directly covers the "popups for applications excluded from tabs" requirement, and the exclusion list covers "specific applications always float."
+Everything else — `AXDialog`, `AXSystemDialog`, `AXFloatingWindow`, sheets, non-resizable panels, unknown subroles — is **floating**: never framed, never stacked, and given a tab only by the *floating tabs* setting (see *A tab for a floating window*). This directly covers the "popups for applications excluded from tabs" requirement, and the exclusion list covers "specific applications always float."
 
 ### The tiling tree — `Layout/PaneTree.swift`
 
@@ -907,6 +907,47 @@ changes.
 *Disabled when there are none, never hidden*, for the reason `close` is. It is the leftmost
 slot so that adding it moved none of the others. Every header on a display shows the same
 list, because it belongs to the desktop.
+
+**A tab for a floating window** (2026-12-24). Off by default, Settings › Layout › *Give
+floating windows a tab too* (`Configuration.tabFloatingWindows`). Every window the
+floating-apps button lists also gets a tab, while the window itself stays where the user put
+it: a **floating tab** is an ordinary pane member that `Placement` never frames
+(`Placement.unframed`). The button goes on listing it. The tab carries the button's glyph
+before the app icon, dropped where a narrow tab has no room for both. It is
+orange, the user's choice over white on the button's dark accent chip: the plain label
+colour did not stand out. Orange is softer on a light header than on a dark one.
+
+*One gate.* The setting is read in `WindowClassifier.getsFloatingTab`, asked by
+`TabController.isTabEligible`, so with it off the model holds no such window. Keeping them
+in the model always and hiding them when drawing was considered: the focus walk, the
+numbering, the overflow count and the empty-pane test would each have needed the filter.
+
+*To anything asking about the screen, it is still a floating window*
+(`TabController.floatingTabs`):
+
+- Moving or resizing it neither detaches it nor marks a hand-set size, and dragging it over
+  a pane is not a drop. Its **tab** moves between panes, by drag, keyboard or palette.
+- Its tab lives on the display the window is on, and follows it to another. Moving the *tab*
+  to another display is refused with a beep: nothing would bring the window along.
+- Headers and dividers are not anchored to it, so it draws over them like any dialog.
+- `reconcileZOrder` leaves it out. An app can keep a dialog in front of its own window, and
+  the pane would otherwise raise that window, and activate its app, on every refresh.
+- It still counts as the dialog that holds a blocked window's tab, and is never held itself.
+- A pane it joins or leaves takes its active tab from the real window order. Closing a dialog
+  would otherwise raise the neighbouring tab over the window it stood on.
+- The wake re-home skips it: its frame says nothing about its pane.
+
+New ones join the emptiest pane like any window, under the same *Add newly opened windows*
+setting. The top-left pane was the first idea, dropped because one rule is simpler.
+
+*A window that comes back returns to the pane it left* (`ColumnStacks.departed`). This is what
+makes switching the setting off and on keep the assignments, and it is deliberately not
+limited to that: a window restored from the Dock returns to its pane too, where it used to
+join the emptiest. Only `reconcile` remembers; a window the user took out is not put back.
+Session-only.
+
+The known cost is the button's: cmux's inner panes are dialogs, so each gets a tab. An app
+on the Always Float list gets floating tabs as well.
 
 **Middle-click a tab to close its window.** On by default, switchable off in
 Settings › Layout (`Configuration.closeTabOnMiddleClick`). Four decisions worth
@@ -3268,6 +3309,16 @@ Added with the header buttons' own tooltips (2026-07-28).
 107. **Tabs follow a rename** (2026-12-24). Tab VS Code, then open another file in it: the
     tab's title changes to match within a moment, with nothing moving. Same for Terminal
     running a command that sets the title.
+108. **Floating tabs** (2026-12-24, not yet walked). Turn on Settings › Layout › *Give
+    floating windows a tab too* with System Settings open: it gets a tab with the floating
+    glyph, does not move, and the first header button still lists it. Click another tab and
+    back: it comes forward, unmoved. Drag its window over a pane: no drop zones, and the tab
+    stays. Drag its *tab* to another pane, switch the setting off and on: the tab returns to
+    that pane. Drag the window to a second display: its tab follows. Drag the tab there
+    instead: a beep. Open and close IntelliJ's Run/Debug Configurations: it has a tab while it
+    is up, the project window keeps its own, and closing it raises no other window.
+109. **Back from the Dock** (2026-12-24, not yet walked). With two panes, minimize a window of
+    the fuller one and restore it: it returns to that pane, not to the emptier one.
 
 #### What the log records, and why the tab model is in it
 

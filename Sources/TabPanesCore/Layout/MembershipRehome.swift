@@ -140,7 +140,8 @@ public enum MembershipRehome {
             result[key] = ColumnStacks(
                 tree: tree(for: key),
                 panes: panes[key] ?? [:],
-                active: actives[key] ?? [:]
+                active: actives[key] ?? [:],
+                departed: previous[key]?.departed ?? [:]
             )
         }
         return Result(

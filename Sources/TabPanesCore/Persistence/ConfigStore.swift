@@ -36,6 +36,8 @@ public struct Configuration: Codable, Equatable, Sendable {
     public var closeTabOnMiddleClick: Bool
     /// Whether every tab carries a close button.
     public var showTabCloseButtons: Bool
+    /// Whether floating windows get a tab too. They are still never moved or resized.
+    public var tabFloatingWindows: Bool
 
     public init(
         schemaVersion: Int = Configuration.currentSchemaVersion,
@@ -46,7 +48,8 @@ public struct Configuration: Codable, Equatable, Sendable {
         dryRun: Bool = false,
         adoptNewWindows: Bool = true,
         closeTabOnMiddleClick: Bool = true,
-        showTabCloseButtons: Bool = true
+        showTabCloseButtons: Bool = true,
+        tabFloatingWindows: Bool = false
     ) {
         self.schemaVersion = schemaVersion
         self.spaces = spaces
@@ -57,6 +60,7 @@ public struct Configuration: Codable, Equatable, Sendable {
         self.adoptNewWindows = adoptNewWindows
         self.closeTabOnMiddleClick = closeTabOnMiddleClick
         self.showTabCloseButtons = showTabCloseButtons
+        self.tabFloatingWindows = tabFloatingWindows
     }
 
     /// Every field decoded leniently, with its default as the fallback.
@@ -80,12 +84,13 @@ public struct Configuration: Codable, Equatable, Sendable {
         adoptNewWindows = try container.decodeIfPresent(Bool.self, forKey: .adoptNewWindows) ?? fallback.adoptNewWindows
         closeTabOnMiddleClick = try container.decodeIfPresent(Bool.self, forKey: .closeTabOnMiddleClick) ?? fallback.closeTabOnMiddleClick
         showTabCloseButtons = try container.decodeIfPresent(Bool.self, forKey: .showTabCloseButtons) ?? fallback.showTabCloseButtons
+        tabFloatingWindows = try container.decodeIfPresent(Bool.self, forKey: .tabFloatingWindows) ?? fallback.tabFloatingWindows
     }
 
     /// Every preference back to its default, keeping `spaces` and `excludedBundleIDs`.
     ///
     /// "Reset all settings" means the things Settings edits — metrics, shortcuts, the
-    /// four options — and not the user's *arrangement*: each desktop's mode, pane tree
+    /// options — and not the user's *arrangement*: each desktop's mode, pane tree
     /// and which windows live where are work, not preferences, and wiping them would
     /// scatter every window on the next refresh. The Always Float list is kept too, and
     /// has its own reset (`resettingExclusions`): it is a list the user builds up app by
@@ -118,7 +123,8 @@ public struct Configuration: Codable, Equatable, Sendable {
     public var classifier: WindowClassifier {
         WindowClassifier(
             excludedBundleIDs: Set(excludedBundleIDs),
-            ownPID: ProcessInfo.processInfo.processIdentifier
+            ownPID: ProcessInfo.processInfo.processIdentifier,
+            tabsFloatingWindows: tabFloatingWindows
         )
     }
 

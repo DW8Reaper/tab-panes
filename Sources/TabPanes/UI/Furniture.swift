@@ -69,7 +69,9 @@ struct FurnitureScene {
     /// A window or tab drag is in progress, and `DropZoneOverlay` owns the pane bodies.
     let isDragging: Bool
     let showsTabCloseButtons: Bool
-    /// The apps with a window on this desktop that has no tab.
+    /// The windows whose tab is a floating one, marked as such.
+    let floatingTabs: Set<WindowID>
+    /// The apps with a floating window on this desktop.
     let floatingApps: [FloatingApp]
     /// The user's on-screen windows at the normal level, **front to back**, and whether
     /// we tab each — what `FurnitureOrder.anchor` reads to place every panel.
@@ -136,7 +138,8 @@ final class Furniture {
                         title: snapshot?.title ?? "",
                         appName: snapshot?.appName ?? "Window \(windowID)",
                         icon: icon(for: snapshot),
-                        isActive: active == windowID
+                        isActive: active == windowID,
+                        isFloating: scene.floatingTabs.contains(windowID)
                     )
                 },
                 isFocused: scene.focusedPane == pane.paneID,

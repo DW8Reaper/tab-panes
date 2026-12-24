@@ -17,6 +17,7 @@ struct ResetPreferencesTests {
         configuration.adoptNewWindows = false
         configuration.closeTabOnMiddleClick = false
         configuration.showTabCloseButtons = false
+        configuration.tabFloatingWindows = true
 
         let reset = configuration.resettingPreferences()
 

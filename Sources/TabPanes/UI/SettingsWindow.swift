@@ -372,6 +372,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
         adopt.state = store.configuration.adoptNewWindows ? .on : .off
         stack.addView(adopt, in: .top)
 
+        let floatingTabs = NSButton(checkboxWithTitle: "Give floating windows a tab too, without moving or resizing them", target: self, action: #selector(toggleFloatingTabs(_:)))
+        floatingTabs.state = store.configuration.tabFloatingWindows ? .on : .off
+        stack.addView(floatingTabs, in: .top)
+
         let closeButtons = NSButton(checkboxWithTitle: "Show a close button on every tab", target: self, action: #selector(toggleTabCloseButtons(_:)))
         closeButtons.state = store.configuration.showTabCloseButtons ? .on : .off
         stack.addView(closeButtons, in: .top)
@@ -748,6 +752,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
 
     @objc private func toggleAdopt(_ sender: NSButton) {
         store.mutate { $0.adoptNewWindows = sender.state == .on }
+        onChange?()
+    }
+
+    @objc private func toggleFloatingTabs(_ sender: NSButton) {
+        store.mutate { $0.tabFloatingWindows = sender.state == .on }
         onChange?()
     }
 

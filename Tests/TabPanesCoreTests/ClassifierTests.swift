@@ -122,6 +122,19 @@ struct ClassifierTests {
         #expect(classifier.floatingApps(in: [first, second]).count == 2)
     }
 
+    @Test("with the setting on, exactly the listed floating windows get a floating tab")
+    func floatingTabs() {
+        let on = WindowClassifier(excludedBundleIDs: ["settings"], tabsFloatingWindows: true)
+        #expect(on.getsFloatingTab(window(1, bundle: "settings")))
+        #expect(on.getsFloatingTab(window(2, subrole: "AXDialog")))
+        #expect(on.getsFloatingTab(window(3, resizable: false)))
+        // A window we frame has an ordinary tab; a panel or a minimized one has none.
+        #expect(!on.getsFloatingTab(window(4)))
+        #expect(!on.getsFloatingTab(window(5, layer: 8)))
+        #expect(!on.getsFloatingTab(window(6, resizable: false, minimized: true)))
+        #expect(!WindowClassifier().getsFloatingTab(window(7, subrole: "AXDialog")))
+    }
+
     @Test("this app's own windows float, whatever they look like")
     func ownWindows() {
         var ours = window()
