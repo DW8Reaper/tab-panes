@@ -3354,14 +3354,13 @@ Added with the header buttons' own tooltips (2026-07-28).
     the same day: the dialog's tab comes and goes almost at once.
 109. **Back from the Dock** (verified 2026-12-24). With two panes, minimize a window of
     the fuller one and restore it: it returns to that pane, not to the emptier one.
-110. **Update notice** (2026-12-24). Needs a full release on GitHub newer than the running
+110. **Update notice** (verified 2026-12-24). Needs a full release on GitHub newer than the running
     build: build with a lower number in `VERSION` to get one. Within seconds of launch the
     icon has a dot on every menu bar, the tooltip has a second line, and the menu starts with
     *Update available*, which opens the release page. Untick Settings › General › *Check for
     updates*: dot and line go at once. Tick it: they return. Untick it, *Reset All
     Settings*: still unticked. Launch offline: no message, and the notice appears once
-    connected. *Unverified on the live desktop; the checker itself was run against a local
-    server and GitHub.*
+    connected.
 
 #### What the log records, and why the tab model is in it
 
