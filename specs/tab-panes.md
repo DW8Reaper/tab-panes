@@ -3320,9 +3320,8 @@ Added with the header buttons' own tooltips (2026-07-28).
     On that run the closed dialog's tab sometimes stayed about 2 s: the log has a refresh at
     the close with the dialog still tracked, then the 2 s safety net removing it.
     `WindowRegistry.notifyChanged` now reads the window list at the end of its delay (0.1 s,
-    was 0.06) rather than when the notification arrives. Not yet confirmed on the live
-    desktop: close that dialog several times, and its tab goes at once every time, with no
-    `safety-net resync` line in the log.
+    was 0.06) rather than when the notification arrives. Confirmed on the live desktop
+    the same day: the dialog's tab comes and goes almost at once.
 109. **Back from the Dock** (verified 2026-12-24). With two panes, minimize a window of
     the fuller one and restore it: it returns to that pane, not to the emptier one.
 
