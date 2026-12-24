@@ -54,7 +54,13 @@ done
 
 APP_NAME="TabPanes"
 BUNDLE_ID="com.mangledbits.tabpanes"
-VERSION="0.3.0"
+# The version lives in VERSION at the repository root, where it can be found and
+# bumped without reading this script. One line, whitespace trimmed.
+VERSION="$(tr -d '[:space:]' < VERSION)"
+if ! [[ "${VERSION}" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+    echo "VERSION must hold a version like 1.2.3, found \"${VERSION}\"" >&2
+    exit 1
+fi
 DESTINATION="dist/${APP_NAME}.app"
 INSTALLED="/Applications/${APP_NAME}.app"
 ICON="Resources/AppIcon.icns"
