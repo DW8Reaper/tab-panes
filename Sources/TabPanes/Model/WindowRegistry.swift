@@ -36,6 +36,10 @@ final class WindowRegistry {
     /// A window moved or was resized by someone other than us — the drag
     /// pipeline and layout repair both hang off this.
     var onUserMovedWindow: ((WindowID) -> Void)?
+    /// A window renamed itself — an editor switching file or project, a terminal
+    /// running a command. Only the tab labels care, so this is not `onChange`: a
+    /// title is no reason to re-lay-out, and some apps retitle many times a second.
+    var onTitleChanged: ((WindowID) -> Void)?
 
     private var observers: [pid_t: AppObserver] = [:]
     /// AX move/resize notifications we caused ourselves, ignored to avoid
@@ -334,6 +338,18 @@ final class WindowRegistry {
             if windows[windowID] == nil { refresh(fullSnapshot: false) }
             onFocusChanged?(windowID)
 
+        // Without this a tab kept the title its window had when first seen: titles
+        // were otherwise re-read only by a full snapshot, which no rename triggers.
+        // VS Code retitling on every editor switch is how it showed. Only the title is
+        // re-read — the window's other attributes have not changed.
+        case kAXTitleChangedNotification:
+            guard let windowID = AXBridge.windowID(of: element),
+                  let tracked = windows[windowID],
+                  let title = AXBridge.string(tracked.element, kAXTitleAttribute as String),
+                  title != tracked.snapshot.title else { return }
+            tracked.snapshot.title = title
+            onTitleChanged?(windowID)
+
         case kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification:
             refresh(fullSnapshot: false)
             notifyChanged()
@@ -366,6 +382,7 @@ private final class AppObserver {
         kAXWindowResizedNotification as String,
         kAXWindowMiniaturizedNotification as String,
         kAXWindowDeminiaturizedNotification as String,
+        kAXTitleChangedNotification as String,
     ]
 
     init?(pid: pid_t, registry: WindowRegistry) {

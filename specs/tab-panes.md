@@ -261,8 +261,16 @@ Expose `var isAvailable: Bool` per symbol; the app must remain fully functional 
 
 ### `Model/WindowRegistry.swift`
 - Inventory from `CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)` — window ID, owner PID, bounds, `kCGWindowLayer`.
-- Per-app `AXUIElement` + `AXObserver` for: `kAXWindowCreatedNotification`, `kAXUIElementDestroyedNotification`, `kAXWindowMovedNotification`, `kAXWindowResizedNotification`, `kAXFocusedWindowChangedNotification`, `kAXWindowMiniaturizedNotification`.
+- Per-app `AXUIElement` + `AXObserver` for: `kAXWindowCreatedNotification`, `kAXUIElementDestroyedNotification`, `kAXWindowMovedNotification`, `kAXWindowResizedNotification`, `kAXFocusedWindowChangedNotification`, `kAXWindowMiniaturizedNotification`, `kAXTitleChangedNotification`.
 - Titles and subroles from AX. App icons from `NSRunningApplication.icon`.
+- **A rename is followed, and redraws only the headers** (2026-12-24). Until then nothing
+  observed `kAXTitleChangedNotification`, and a title was re-read only by a full snapshot,
+  which no rename triggers — so a tab kept the title its window had when first seen. VS Code
+  showed it, retitling on every editor switch (`README.md` stayed on a tab long after another
+  file was open). The handler re-reads the title alone and calls `onTitleChanged`, not
+  `onChange`: a title is no reason to re-lay-out, and terminals retitle on every command.
+  The controller redraws the headers 0.1 s after a burst stops, and only for a window in a
+  pane.
 
 ### `Model/WindowClassifier.swift`
 Tab-eligible only if: `kAXSubrole == kAXStandardWindowSubrole`, `kCGWindowLayer == 0`, resizable, not fullscreen, and the owning bundle ID is not in the exclusion list.
@@ -3257,6 +3265,9 @@ Added with the header buttons' own tooltips (2026-07-28).
     bar out of its pane: whatever has no tab afterwards is in the menu. With IntelliJ's
     Run/Debug Configurations up, choosing IntelliJ brings the dialog forward. Close them
     all: the button dims, and its tooltip says why.
+107. **Tabs follow a rename** (2026-12-24). Tab VS Code, then open another file in it: the
+    tab's title changes to match within a moment, with nothing moving. Same for Terminal
+    running a command that sets the title.
 
 #### What the log records, and why the tab model is in it
 
