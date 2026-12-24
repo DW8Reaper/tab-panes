@@ -74,7 +74,7 @@ truncates as well as pads, so a category longer than that is *cut* — `LogTests
 both halves.
 
 SwiftPM cannot build app bundles; `scripts/build-app.sh` wraps the executable with
-an `Info.plist` (`LSUIElement`), copies in `Resources/AppIcon.icns` and ad-hoc signs
+an `Info.plist` (`LSUIElement`, version from the one-line `VERSION` file at the root), copies in `Resources/AppIcon.icns` and ad-hoc signs
 it. `--install` copies the result to `/Applications` and **refuses a debug build**:
 that copy is the one granted Accessibility and launched at login, and a debug build
 there is a slower app that looks exactly like the real one. It kills the running app
