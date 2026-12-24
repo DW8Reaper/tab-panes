@@ -142,7 +142,12 @@ final class TabController {
             guard let element = self?.windows.element(of: windowID) else { return nil }
             return AXBridge.frame(of: element)
         }
-        dragMonitor.isDraggable = { [weak self] windowID in self?.isTabEligible(windowID) ?? false }
+        dragMonitor.isDraggable = { [weak self] windowID in
+            // A floating tab's window is the user's to place: dragging it over a pane is
+            // not a drop. Its tab is what moves it between panes.
+            guard let self else { return false }
+            return isTabEligible(windowID) && !floatingTabs.contains(windowID)
+        }
         // Our own panels must never be pressed by the desktop-move gesture: a tab
         // bar would take the click as a tab activation, a divider band would start
         // a column resize.
@@ -318,7 +323,9 @@ final class TabController {
             var paneStacks = model[key] ?? seedStacks(for: key, settings: settings, eligible: eligible)
             paneStacks.reconcile(
                 withLiveWindows: eligible.map(\.windowID),
-                adoptNew: configuration.adoptNewWindows
+                adoptNew: configuration.adoptNewWindows,
+                floating: floatingTabs,
+                frontToBack: floatingTabs.isEmpty ? [] : windows.zOrder()
             )
             model.update(key, to: paneStacks)
 
@@ -345,6 +352,8 @@ final class TabController {
             heldThroughFlip.remove(windowID)
             appLog(Log.layout, "layout", "\(windowLabel(windowID)) left the screen while holding its tab")
         }
+        // A member on another desktop is off screen, not gone.
+        floatingTabs = floatingTabs.filter { live.contains($0) || model.owner(of: $0) != nil }
         schedulePersist()
         onModelChanged?()
         appLog(Log.layout, "layout", "refresh (\(reason))")
@@ -420,12 +429,17 @@ final class TabController {
     /// its pane-mates. Keeps AX traffic proportional to actual change, and
     /// means clicking a covered window (which the focus handler records) does not
     /// get undone on the next refresh.
+    ///
+    /// Only between the windows we frame. A floating tab's window covers its pane-mates
+    /// or does not, wherever the user put it — and a dialog its app keeps in front would
+    /// have the pane's own window raised, and its app activated, on every refresh.
     private func reconcileZOrder(_ layout: LayoutResult) {
         // One window-server round trip for all panes, rather than one each.
         var zOrder: [WindowID]?
         for pane in layout.panes {
-            guard let active = pane.activeWindow, pane.windows.count > 1 else { continue }
-            let members = Set(pane.windows)
+            guard let active = pane.activeWindow, !floatingTabs.contains(active) else { continue }
+            let members = Set(pane.windows).subtracting(floatingTabs)
+            guard members.count > 1 else { continue }
             let order = zOrder ?? windows.zOrder()
             zOrder = order
             // If the window is not in the on-screen list it is on another space.
@@ -485,15 +499,19 @@ final class TabController {
         }.sorted()
     }
 
-    /// Eligible on its own attributes, or a pane member holding its tab through a
-    /// change a modal dialog can cause — `WindowClassifier.keepsMembership`. The hold is
+    /// Eligible on its own attributes, a pane member holding its tab through a
+    /// change a modal dialog can cause — `WindowClassifier.keepsMembership` — or a
+    /// floating window the user wants a tab for (`getsFloatingTab`). The hold is
     /// logged on the way in and out, since it is otherwise invisible.
     func isTabEligible(_ windowID: WindowID) -> Bool {
-        guard let snapshot = windows.snapshot(of: windowID) else { return false }
+        guard var snapshot = windows.snapshot(of: windowID) else { return false }
         let classifier = store.configuration.classifier
         var classification = classifier.classify(snapshot)
+        // A floating tab is not a flipped window: two dialogs of one app would otherwise
+        // each hold the other's tab, setting or no setting.
         let held = !classification.isTabEligible
             && model.owner(of: windowID) != nil
+            && !floatingTabs.contains(windowID)
             && classifier.keepsMembership(classification, appShowsAnotherWindow: appShowsUntabbedWindow(besides: snapshot))
         // About to end a hold for want of a dialog: the snapshot may be the stale one.
         // The window server drops a closed dialog before the owner's AX attributes have
@@ -505,7 +523,10 @@ final class TabController {
             // Whatever it says now is the answer: tabbable again ends the hold the
             // ordinary way, still flipped with no dialog up floats it.
             windows.refreshSnapshot(of: windowID)
-            if let fresh = windows.snapshot(of: windowID) { classification = classifier.classify(fresh) }
+            if let fresh = windows.snapshot(of: windowID) {
+                snapshot = fresh
+                classification = classifier.classify(fresh)
+            }
         }
         if held, heldThroughFlip.insert(windowID).inserted {
             appLog(Log.layout, "layout", "\(windowLabel(windowID)) keeps its tab though it now reads as \(Self.describe(classification.floatReason))")
@@ -521,7 +542,14 @@ final class TabController {
                         : "stops holding its tab: \(Self.describe(classification.floatReason))"
             appLog(Log.layout, "layout", "\(windowLabel(windowID)) \(why)")
         }
-        return classification.isTabEligible || held
+        if classification.isTabEligible { floatingTabs.remove(windowID) }
+        if classification.isTabEligible || held { return true }
+        // The mark outlasts a no: with the setting just switched off, the window is still a
+        // member until its space is reconciled, and must not pass for a held one meanwhile.
+        guard classifier.getsFloatingTab(snapshot) else { return false }
+        // Framed until now, perhaps: a hand size or a pending retry means nothing any more.
+        if floatingTabs.insert(windowID).inserted { placement.forget(windowID) }
+        return true
     }
 
     /// Whether the window's app has another on-screen, normal-level window in no pane —
@@ -533,7 +561,7 @@ final class TabController {
         OnScreenWindows.normal().contains { other in
             other.pid == snapshot.pid
                 && other.windowID != snapshot.windowID
-                && model.owner(of: other.windowID) == nil
+                && (model.owner(of: other.windowID) == nil || floatingTabs.contains(other.windowID))
         }
     }
 
@@ -545,25 +573,30 @@ final class TabController {
     /// since the raw classification it prints would otherwise read as "floating".
     func isHoldingTab(_ windowID: WindowID) -> Bool { heldThroughFlip.contains(windowID) }
 
-    /// Members currently holding their tab through a flip. Mirrored into `Placement`,
-    /// which leaves them unframed: their attributes are the dialog's for now, and a
-    /// frame refused on that account would climb the strategy ladder and teach the
-    /// *app* a strategy its normal windows do not need.
-    private var heldThroughFlip: Set<WindowID> = [] {
-        didSet { placement.heldThroughFlip = heldThroughFlip }
+    /// Windows whose tab is a floating one: in a pane for its tab, never framed, and to
+    /// everything asking about the screen rather than the tabs, still a floating window.
+    private var floatingTabs: Set<WindowID> = [] {
+        didSet { placement.unframed = heldThroughFlip.union(floatingTabs) }
     }
 
-    /// The windows on `display`'s current desktop that have no tab, and that the user could
-    /// lose behind the panes.
+    /// Members currently holding their tab through a flip. Mirrored into
+    /// `Placement.unframed`, which says why.
+    private var heldThroughFlip: Set<WindowID> = [] {
+        didSet { placement.unframed = heldThroughFlip.union(floatingTabs) }
+    }
+
+    /// The windows on `display`'s current desktop that no pane frames — with a floating tab
+    /// or none — and that the user could lose behind the panes.
     private func floatingWindows(on display: DisplayInfo) -> [WindowSnapshot] {
         let classifier = store.configuration.classifier
         return windows.allSnapshots.filter {
-            model.owner(of: $0.windowID) == nil && classifier.isListedAsFloating($0)
+            (model.owner(of: $0.windowID) == nil || floatingTabs.contains($0.windowID))
+                && classifier.isListedAsFloating($0)
                 && displays.display(for: $0.frame)?.uuid == display.uuid
         }
     }
 
-    /// Bring an app's windows that have no tab to the front, from the headers' menu.
+    /// Bring an app's floating windows to the front, from the headers' menu.
     private func raiseFloatingApp(_ id: String, onDisplayUUID displayUUID: String) {
         guard !gate.isSuspended, let display = displays.display(uuid: displayUUID) else { return }
         let members = Dictionary(
@@ -584,11 +617,12 @@ final class TabController {
     }
 
     /// The user's on-screen, normal-level windows front to back, and whether each is
-    /// tabbed — in a pane, not merely eligible. One window-server read.
+    /// tabbed — framed in a pane, so not a floating tab, which the furniture goes under
+    /// like any dialog. One window-server read.
     private func windowStack() -> [(windowID: WindowID, frame: CGRect, isTabbed: Bool)] {
         windows.zOrder().compactMap { windowID in
             guard let snapshot = windows.snapshot(of: windowID) else { return nil }
-            return (windowID, snapshot.frame, model.owner(of: windowID) != nil)
+            return (windowID, snapshot.frame, model.owner(of: windowID) != nil && !floatingTabs.contains(windowID))
         }
     }
 
@@ -1122,6 +1156,14 @@ final class TabController {
     ///   (`ColumnStacks.assign(_:to:slot:)`); nil appends, which is what a drop on the
     ///   pane body and the palette both mean.
     func assign(_ windowID: WindowID, toPane paneID: PaneID, key: SpaceKey, slot: Int? = nil, source: String = "drop") {
+        // A tab lives on the display its window is on. Any other window follows its tab
+        // across by being framed there; this one would stay behind.
+        if floatingTabs.contains(windowID),
+           let frame = windows.snapshot(of: windowID)?.frame,
+           let display = displays.display(for: frame), display.uuid != key.displayUUID {
+            appLog(Log.layout, "layout", "\(source): \(windowLabel(windowID)) floats on \(display.name), so its tab stays there")
+            return EdgeFeedback.beep()
+        }
         let fromPane = model[key]?.pane(of: windowID)
         // Named from whichever space holds it, so a window arriving from another
         // display's panes is not logged as "unmanaged" — the space is added only then.
@@ -1253,7 +1295,7 @@ final class TabController {
     private func paneWindow(for windowID: WindowID, in paneStacks: ColumnStacks) -> WindowID? {
         if paneStacks.pane(of: windowID) != nil { return windowID }
         guard let pid = windows.snapshot(of: windowID)?.pid else { return nil }
-        return paneStacks.allWindows.first { windows.snapshot(of: $0)?.pid == pid }
+        return paneStacks.allWindows.first { !floatingTabs.contains($0) && windows.snapshot(of: $0)?.pid == pid }
     }
 
     /// The space and pane window a focus change refers to.
@@ -1367,7 +1409,14 @@ final class TabController {
         // A window we do not tab moved — a dialog being dragged about. Membership has
         // nothing to say about it, but the furniture's order may: a new anchor window
         // under it. Coalesced, because a move arrives as a burst of notifications.
-        if model.owner(of: windowID) == nil {
+        // A floating tab's window is the same, except that its tab follows it to another
+        // display: the refresh reconciles it out of one and into the other.
+        let owner = model.owner(of: windowID)
+        if owner == nil || floatingTabs.contains(windowID) {
+            if let owner, let frame = windows.snapshot(of: windowID)?.frame,
+               let display = displays.display(for: frame), display.uuid != owner.displayUUID {
+                windows.notifyChanged()
+            }
             furnitureFollow.schedule(after: 0.05) { [weak self] in self?.refreshTabPanels() }
             return
         }
@@ -1596,7 +1645,9 @@ final class TabController {
         let known = Set(model.stacks.values.flatMap(\.allWindows))
         var landings: [MembershipRehome.Landing] = []
         for snapshot in windows.allSnapshots
-        where isTabEligible(snapshot.windowID) {
+        where isTabEligible(snapshot.windowID) && !floatingTabs.contains(snapshot.windowID) {
+            // A floating tab's window stands nowhere near its pane, so its frame says
+            // nothing about which one; `reconcile` keeps it on the right display.
             // This re-*homes*; it does not adopt. A window in no pane at all is
             // left to `reconcile`, which is where the user's "adopt new windows"
             // setting is honoured — otherwise turning it off would be undone by
@@ -1864,6 +1915,7 @@ final class TabController {
             metrics: store.configuration.metrics,
             isDragging: drags.isDragging,
             showsTabCloseButtons: store.configuration.showTabCloseButtons,
+            floatingTabs: floatingTabs,
             floatingApps: store.configuration.classifier.floatingApps(in: floatingWindows(on: display)),
             windowStack: windowStack()
         )

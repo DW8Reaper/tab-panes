@@ -259,6 +259,50 @@ struct ColumnStacksTests {
         #expect(strict.stacks == [[1], []])
     }
 
+    @Test("a window that comes back returns to the pane it left")
+    func reconcileReturnsToPane() {
+        var stacks = ColumnStacks(columnCount: 3, stacks: [[1], [2, 3], []])
+        stacks.reconcile(withLiveWindows: [1, 2], adoptNew: true)
+        #expect(stacks.stacks == [[1], [2], []])
+        // Pane 2 is the emptiest, and would have been the answer without the memory.
+        // Not a new window either, so it returns with adoption off.
+        stacks.reconcile(withLiveWindows: [1, 2, 3], adoptNew: false)
+        #expect(stacks.stacks == [[1], [2, 3], []])
+
+        // Its pane has been closed since: adopted like any other.
+        stacks.reconcile(withLiveWindows: [1, 2], adoptNew: true)
+        stacks.closePane(stacks.paneIDs[1])
+        stacks.reconcile(withLiveWindows: [1, 2, 3], adoptNew: true)
+        #expect(stacks.stacks == [[1, 2], [3]])
+    }
+
+    @Test("a window the user took out is not put back")
+    func reconcileForgetsRemoved() {
+        var detached = ColumnStacks(columnCount: 2, stacks: [[1], [2, 3]])
+        detached.reconcile(withLiveWindows: [1, 2], adoptNew: false)
+        detached.reconcile(withLiveWindows: [1, 2, 3], adoptNew: false)
+        detached.remove(3)
+        detached.reconcile(withLiveWindows: [1, 2, 3], adoptNew: false)
+        #expect(detached.stacks == [[1], [2]])
+    }
+
+    @Test("a floating window joining or leaving leaves its pane showing what is in front")
+    func reconcileFloating() {
+        var stacks = ColumnStacks(columnCount: 1, stacks: [[1, 2]], active: [1])
+        // Behind the pane's window: a tab, but not the raised one.
+        stacks.reconcile(withLiveWindows: [1, 2, 9], adoptNew: true, floating: [9], frontToBack: [1, 9, 2])
+        #expect(stacks.stacks == [[1, 2, 9]])
+        #expect(stacks.activeWindow(inColumn: 0) == 1)
+
+        // In front: a dialog that just opened.
+        stacks.reconcile(withLiveWindows: [1, 2, 9, 8], adoptNew: true, floating: [9, 8], frontToBack: [8, 1, 9, 2])
+        #expect(stacks.activeWindow(inColumn: 0) == 8)
+
+        // Closed again: what it stood over, not the tab next to it.
+        stacks.reconcile(withLiveWindows: [1, 2, 9], adoptNew: true, floating: [9, 8], frontToBack: [1, 9, 2])
+        #expect(stacks.activeWindow(inColumn: 0) == 1)
+    }
+
     @Test("adoption ties keep the earliest pane in flat order")
     func adoptionTieBreak() {
         // Two empty panes: dictionary iteration order must not decide which one a

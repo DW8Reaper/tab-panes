@@ -85,12 +85,12 @@ final class Placement {
     /// one thing", not a layout decision worth persisting.
     private(set) var manuallySized: Set<WindowID> = []
 
-    /// Pane members holding their tab while a dialog flips their attributes
-    /// (`TabController.isTabEligible`). Not framed: a window that reads as
+    /// Pane members we leave exactly where they are (`TabController.isTabEligible`), set
+    /// by the controller. Either a floating tab, whose window is the user's to place, or a
+    /// member holding its tab while a dialog flips its attributes: a window that reads as
     /// non-resizable because of someone else's dialog would refuse the frame, and the
-    /// ladder would then learn a strategy for the whole app from it. Set by the
-    /// controller; framing resumes the pass after the hold ends.
-    var heldThroughFlip: Set<WindowID> = []
+    /// ladder would then learn a strategy for the whole app from it.
+    var unframed: Set<WindowID> = []
 
     /// The best a window would do for a given target.
     ///
@@ -165,7 +165,7 @@ final class Placement {
         // re-applying the column frame here is what used to snap a manual resize
         // back on the next refresh that had nothing to do with it.
         if manuallySized.contains(windowID) { return false }
-        if heldThroughFlip.contains(windowID) { return false }
+        if unframed.contains(windowID) { return false }
         guard let tracked = registry.windows[windowID] else { return false }
         let current = AXBridge.frame(of: tracked.element) ?? tracked.snapshot.frame
 
@@ -277,7 +277,7 @@ final class Placement {
     func verifyPending(_ result: LayoutResult) {
         guard !dryRun, !stubbornWindows.isEmpty else { return }
         for (windowID, target) in result.placements where stubbornWindows.contains(windowID) {
-            guard !manuallySized.contains(windowID), !heldThroughFlip.contains(windowID) else { continue }
+            guard !manuallySized.contains(windowID), !unframed.contains(windowID) else { continue }
             guard let tracked = registry.windows[windowID] else { continue }
             let current = AXBridge.frame(of: tracked.element) ?? .null
 

@@ -290,9 +290,13 @@ desktops you can have. Each switch shows macOS's own desktop transition.
 
 Dialogs, sheets, popovers, panels, non-resizable windows, fullscreen windows and
 anything with an unrecognised Accessibility subrole always **float**: never
-framed, never stacked, never given a tab. Add whole apps to the always-float list
+framed, never stacked, and without a tab. Add whole apps to the always-float list
 under Settings → Always Float. Switching to a floating window behaves exactly as
 macOS normally does.
+
+To reach them from the tab bar as well, turn on Settings → Layout → *Give floating
+windows a tab too*. Their tabs work like any other, marked with a small window symbol,
+and the windows themselves are still never moved or resized.
 
 ## StackSpike, the diagnostic tool
 

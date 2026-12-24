@@ -529,6 +529,17 @@ blocked project window reads as a dialog and still has its tab. It draws on the 
 dark accent chip as a pending `refit`, with a count of the apps, in a slot that is always wide enough for one. Disabled, not hidden, when
 there is nothing to list.
 
+**A floating tab is a pane member we never frame** (2026-12-24, `tabFloatingWindows`, off by
+default): the windows that button lists get a tab too, and the button still lists them. The
+setting is read in one place, `WindowClassifier.getsFloatingTab` via `isTabEligible`; with it
+off the model holds none, so no reader filters. "In a pane" therefore no longer means "framed":
+code asking about the **screen** — furniture anchors, `reconcileZOrder`, window drags, re-homing,
+the dialog check behind the hold — must exclude `TabController.floatingTabs`. **A window
+`reconcile` drops returns to its old pane if it comes back** (`ColumnStacks.departed`), which is
+what survives toggling the setting, and applies to a window restored from the Dock too. Not
+pruned against the registry: that is on-screen only, so a minimized window looks closed.
+Unverified on the live desktop (spec items 108–109).
+
 **Tabs can also be dragged** (2026-12-05): along their own header to reorder, onto another
 pane's header to land between two of its tabs, or onto a pane *body* to join the end — any
 pane, any band, any display. The view that took the press keeps receiving the drag even

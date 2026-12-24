@@ -7,6 +7,8 @@ struct TabItem: Equatable {
     let appName: String
     let icon: NSImage?
     let isActive: Bool
+    /// The window floats: choosing the tab raises it, and it will not fill the pane.
+    let isFloating: Bool
 
     var displayTitle: String { WindowNaming.shortTitle(title: title, appName: appName) }
 
@@ -15,6 +17,7 @@ struct TabItem: Equatable {
             && lhs.title == rhs.title
             && lhs.appName == rhs.appName
             && lhs.isActive == rhs.isActive
+            && lhs.isFloating == rhs.isFloating
     }
 }
 
@@ -42,7 +45,7 @@ struct TabPaneModel: Equatable {
     let showsTabCloseButtons: Bool
     /// `LayoutMetrics.effectiveMinimumTabWidth`.
     let minimumTabWidth: CGFloat
-    /// The apps with an untabbed window on this desktop, for the button that brings one back.
+    /// The apps with a floating window on this desktop, for the button that brings one back.
     /// The same list in every header: they belong to the desktop, not to a pane.
     let floatingApps: [FloatingAppItem]
 }
@@ -992,6 +995,16 @@ final class TabBarContentView: NSView, NSViewToolTipOwner {
         }
 
         var textX = placement.rect.minX + 6
+        let textLimit = placement.closeRect.map { $0.minX - 2 } ?? (placement.rect.maxX - 6)
+        // The floating-apps button's glyph, ahead of the app icon. Dropped where it would
+        // leave the title less than the two or three letters a tab at minimum width gets.
+        let iconWidth: CGFloat = placement.tab.icon == nil ? 0 : 14 + 5
+        if placement.tab.isFloating, let symbol = Self.floatingSymbol,
+           textLimit - textX - symbol.size.width - 4 - iconWidth >= 24 {
+            let size = symbol.size
+            symbol.draw(in: CGRect(x: textX, y: placement.rect.midY - size.height / 2, width: size.width, height: size.height))
+            textX += size.width + 4
+        }
         if let icon = placement.tab.icon {
             let iconRect = CGRect(x: textX, y: placement.rect.midY - 7, width: 14, height: 14)
             icon.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: placement.tab.isActive ? 1.0 : 0.55)
@@ -1000,7 +1013,6 @@ final class TabBarContentView: NSView, NSViewToolTipOwner {
 
         drawCloseButton(of: placement, isOnAccent: isStronglyActive)
 
-        let textLimit = placement.closeRect.map { $0.minX - 2 } ?? (placement.rect.maxX - 6)
         let availableWidth = textLimit - textX
         guard availableWidth > 8 else { return }
         let paragraph = NSMutableParagraphStyle()
@@ -1030,6 +1042,10 @@ final class TabBarContentView: NSView, NSViewToolTipOwner {
             withAttributes: attributes
         )
     }
+
+    private static let floatingSymbol = tintedSymbol(
+        HeaderButtonKind.floating.symbolName, description: "Floating window", pointSize: 9, weight: .medium, tint: .systemOrange
+    )
 
     private static func closeSymbol(tint: NSColor) -> NSImage? {
         tintedSymbol("xmark", description: "Close tab", pointSize: 8, weight: .bold, tint: tint)

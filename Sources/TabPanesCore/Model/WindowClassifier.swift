@@ -62,8 +62,9 @@ public struct FloatingApp: Equatable, Sendable {
 /// The rule is deliberately conservative: only plain, resizable, standard
 /// document windows are tabbed. Everything else — dialogs, sheets, system
 /// panels, popovers, tear-offs, anything with an unrecognised subrole — floats
-/// untouched. Floating windows are never framed, never stacked and never given
-/// a tab, which is what makes "popups behave normally" fall out for free.
+/// untouched. Floating windows are never framed or stacked, which is what makes "popups
+/// behave normally" fall out for free, and have a tab only when the user asks for one
+/// (`getsFloatingTab`).
 public struct WindowClassifier: Sendable {
     /// The smallest window we are willing to take over. Guards against
     /// zero-sized helper windows some apps keep around.
@@ -77,10 +78,13 @@ public struct WindowClassifier: Sendable {
     /// first — written out in three places and missing from the drag path, so dragging
     /// Diagnostics over a pane dropped it in. Nil only in tests.
     public var ownPID: pid_t?
+    /// `Configuration.tabFloatingWindows`.
+    public var tabsFloatingWindows: Bool
 
-    public init(excludedBundleIDs: Set<String> = [], ownPID: pid_t? = nil) {
+    public init(excludedBundleIDs: Set<String> = [], ownPID: pid_t? = nil, tabsFloatingWindows: Bool = false) {
         self.excludedBundleIDs = excludedBundleIDs
         self.ownPID = ownPID
+        self.tabsFloatingWindows = tabsFloatingWindows
     }
 
     public func classify(_ window: WindowSnapshot) -> WindowClassification {
@@ -158,6 +162,12 @@ public struct WindowClassifier: Sendable {
             && [Self.standardWindowSubrole, Self.dialogSubrole].contains(window.subrole)
             && window.frame.width >= Self.minimumTabbableSize.width
             && window.frame.height >= Self.minimumTabbableSize.height
+    }
+
+    /// Whether this window gets a **floating tab**: a tab like any other, on a window we
+    /// never frame. The same windows the floating-apps button lists, so the two agree.
+    public func getsFloatingTab(_ window: WindowSnapshot) -> Bool {
+        tabsFloatingWindows && !classify(window).isTabEligible && isListedAsFloating(window)
     }
 
     /// The apps behind the listed ones of `untabbed`, once each, by name.
