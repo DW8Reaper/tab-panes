@@ -298,9 +298,15 @@ final class WindowRegistry {
         notifyChanged()
     }
 
-    /// Coalesce bursts of AX notifications into one model update.
+    /// Coalesce bursts of AX notifications into one model update, reading the window list
+    /// once, at the end.
+    ///
+    /// At the end because the window server can still list a window when its app reports it
+    /// closed. The list was read straight away until 2026-12-24, and a closed IntelliJ
+    /// dialog then sometimes kept its tab until the safety net came round, 2 s later.
     func notifyChanged() {
-        coalesce.schedule(after: 0.06) { [weak self] in
+        coalesce.schedule(after: 0.1) { [weak self] in
+            self?.refresh(fullSnapshot: false)
             self?.onChange?()
         }
     }
@@ -318,11 +324,9 @@ final class WindowRegistry {
             notifyChanged()
 
         case kAXUIElementDestroyedNotification:
+            // A destroyed element usually can no longer be queried; the resync finds it.
             if let windowID = AXBridge.windowID(of: element) {
                 windows.removeValue(forKey: windowID)
-            } else {
-                // A destroyed element can no longer be queried; resync instead.
-                refresh(fullSnapshot: false)
             }
             notifyChanged()
 
@@ -349,10 +353,6 @@ final class WindowRegistry {
                   title != tracked.snapshot.title else { return }
             tracked.snapshot.title = title
             onTitleChanged?(windowID)
-
-        case kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification:
-            refresh(fullSnapshot: false)
-            notifyChanged()
 
         default:
             notifyChanged()

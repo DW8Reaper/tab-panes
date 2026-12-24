@@ -973,7 +973,7 @@ success and the fallback below never runs.
 
 *Nothing is removed from `ColumnStacks` optimistically.* Because a close can be
 cancelled, the tab stays until the window is really gone — `kAXUIElementDestroyedNotification`
-or the safety-net poll drops it within ~60 ms, and `ColumnStacks.remove` already
+or the safety-net poll drops it within ~100 ms, and `ColumnStacks.remove` already
 reveals the right neighbour.
 
 *The fallback is quitting the app, and it counts windows through AX.* A window with
@@ -2199,7 +2199,7 @@ moves, so the app resumes promptly and keeps a **restore grace period** of
   idempotent — a pass where nothing has moved returns the membership unchanged and
   logs nothing — which is what makes running it on every refresh cheap;
 - `handleUserMovedWindow` does not detach. It routes the move through
-  `windows.notifyChanged` instead, reusing the existing 0.06 s coalescer because a
+  `windows.notifyChanged` instead, reusing the existing 0.1 s coalescer because a
   restore arrives as a burst. Nothing is given up: a real drag out is committed by
   `DragCoordinator.windowDragEnded`, and this path only exists as the fallback for when the drag monitor
   missed one.
@@ -3309,7 +3309,7 @@ Added with the header buttons' own tooltips (2026-07-28).
 107. **Tabs follow a rename** (2026-12-24). Tab VS Code, then open another file in it: the
     tab's title changes to match within a moment, with nothing moving. Same for Terminal
     running a command that sets the title.
-108. **Floating tabs** (2026-12-24, not yet walked). Turn on Settings › Layout › *Give
+108. **Floating tabs** (verified 2026-12-24). Turn on Settings › Layout › *Give
     floating windows a tab too* with System Settings open: it gets a tab with the floating
     glyph, does not move, and the first header button still lists it. Click another tab and
     back: it comes forward, unmoved. Drag its window over a pane: no drop zones, and the tab
@@ -3317,7 +3317,13 @@ Added with the header buttons' own tooltips (2026-07-28).
     that pane. Drag the window to a second display: its tab follows. Drag the tab there
     instead: a beep. Open and close IntelliJ's Run/Debug Configurations: it has a tab while it
     is up, the project window keeps its own, and closing it raises no other window.
-109. **Back from the Dock** (2026-12-24, not yet walked). With two panes, minimize a window of
+    On that run the closed dialog's tab sometimes stayed about 2 s: the log has a refresh at
+    the close with the dialog still tracked, then the 2 s safety net removing it.
+    `WindowRegistry.notifyChanged` now reads the window list at the end of its delay (0.1 s,
+    was 0.06) rather than when the notification arrives. Not yet confirmed on the live
+    desktop: close that dialog several times, and its tab goes at once every time, with no
+    `safety-net resync` line in the log.
+109. **Back from the Dock** (verified 2026-12-24). With two panes, minimize a window of
     the fuller one and restore it: it returns to that pane, not to the emptier one.
 
 #### What the log records, and why the tab model is in it
