@@ -3306,11 +3306,13 @@ Added with the header buttons' own tooltips (2026-07-28).
     (`0.2.0`) — even when another app was active. The same from the button at the bottom of
     Settings › General, where the panel lands over the Settings window. Diagnostics prints
     the same version on its third line; a bare `swift build` executable prints `unbundled
-    build`. The standard panel, not one of ours: the name, version and copyright are read
-    from the `Info.plist` `build-app.sh` writes, so there is no second copy to drift.
+    build`. The standard panel, not one of ours: the name and version are read from
+    the `Info.plist` `build-app.sh` writes, so there is no second copy to drift.
     Since 2026-12-19 it says it is free software under the GNU GPL v3 and links to the
     license, the website, the source code and support; every link opens in the default
-    browser or mail app.
+    browser or mail app. The license is named once and the version has no `(0.4.0)` after it:
+    the panel's own copyright and build-number fields repeated both, so they are passed empty
+    (2026-12-24).
 103. **No gate, one request** (2026-12-19, changed and verified 2026-12-24). On a fresh copy with Accessibility already
     granted and a desktop set to Tabbed, launching lays the desktop out at once: no setup
     window, the shortcuts work, and the status menu is the full menu. Without Accessibility,

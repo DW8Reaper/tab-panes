@@ -3,14 +3,20 @@ import TabPanesCore
 
 /// AppKit's own About box, reached from the status menu and from Settings › General.
 ///
-/// The icon, name, version and copyright are read from the bundle's `Info.plist`, so there
-/// is nothing of them here to keep in step. What we add is the license and the links.
+/// The icon, name and version are read from the bundle's `Info.plist`, so there is nothing
+/// of them here to keep in step. What we add is the license and the links.
 final class AboutBox {
     func show() {
         // Activate first: an agent is rarely the active app, and the panel is ordered front
         // for the active app only.
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .credits: credits,
+            // The build number, which is always the version again: "0.4.0 (0.4.0)".
+            .version: "",
+            // The plist's copyright line, for Finder's Get Info, says what the credits do.
+            .init(rawValue: "Copyright"): "",
+        ])
     }
 
     private var credits: NSAttributedString {
