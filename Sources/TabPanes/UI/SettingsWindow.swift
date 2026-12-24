@@ -121,7 +121,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
         updates.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(updates)
         let updatesNote = NSTextField(wrappingLabelWithString:
-            "Asks GitHub for the latest release when TabPanes starts and once a day. A new one shows up in "
+            "Asks GitHub for the latest release when TabPanes starts, once a day, and when you turn this on. A new one shows up in "
                 + "the menu bar; nothing is downloaded or installed. This is the only time TabPanes uses the internet.")
         updatesNote.font = .systemFont(ofSize: 11)
         updatesNote.textColor = .secondaryLabelColor

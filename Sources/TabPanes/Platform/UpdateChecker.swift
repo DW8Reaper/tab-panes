@@ -1,7 +1,7 @@
 import Foundation
 import TabPanesCore
 
-/// Asks GitHub, at launch and once a day, whether there is a newer full release.
+/// Asks GitHub, at launch, once a day and when the setting is turned on, whether there is a newer full release.
 ///
 /// **The app's only network code.** It reports; it never downloads or installs. The README's
 /// Privacy section says exactly what is sent, so anything added to the request here changes

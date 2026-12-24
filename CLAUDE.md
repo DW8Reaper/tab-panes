@@ -616,8 +616,8 @@ binding being absent — see the persistence trap below.
 ## License and network
 
 TabPanes is **GPL-3.0** (`LICENSE`, copied into the bundle by `build-app.sh`) and makes
-**one network request**: `UpdateChecker` asks GitHub for the latest full release, at launch
-and daily, and only reports it. The README's Privacy section says exactly what is sent and
+**one network request**: `UpdateChecker` asks GitHub for the latest full release, at launch,
+daily and when the setting is turned on, and only reports it. The README's Privacy section says exactly what is sent and
 that turning the setting off means no connection at all, so anything that would send or
 store a new kind of data changes that section in the same commit. Leave the explicit
 `User-Agent` and `Accept-Language`: the defaults name the app and macOS versions and the

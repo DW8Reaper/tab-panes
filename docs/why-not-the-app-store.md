@@ -67,8 +67,8 @@ hasn't checked:
 - **Built to survive macOS updates.** If a future macOS removes one of those
   internal interfaces, the app falls back to safer behaviour instead of crashing,
   and its Diagnostics window tells you what's missing.
-- **One network request, and you can turn it off.** When it starts and once a day, the
-  app asks GitHub whether there is a newer release. It sends nothing about you or your
+- **One network request, and you can turn it off.** When it starts, once a day, and
+  when you turn the check on, the app asks GitHub whether there is a newer release. It sends nothing about you or your
   Mac, and downloads nothing. Your layouts and settings stay on your Mac.
 - **Open source.** Every line is published under the GNU GPL v3, so anyone can check
   the claims above for themselves.

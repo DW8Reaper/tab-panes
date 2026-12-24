@@ -2470,7 +2470,8 @@ bundle's `Resources`, since the GPL travels with every copy of the binary, and t
 
 ### Update check — `Platform/UpdateChecker.swift`
 
-Added 2026-12-24. At launch and every 24 hours, one `GET` of
+Added 2026-12-24. At launch, every 24 hours and whenever the setting is
+turned on, one `GET` of
 `api.github.com/repos/DW8Reaper/tab-panes/releases/latest`, and a notice if its tag is a
 higher number than the running version (`ReleaseVersion`, compared numerically). The notice
 is a dot on the status icon, a line in its tooltip and *Update available: N…* at the top of
@@ -3310,12 +3311,12 @@ Added with the header buttons' own tooltips (2026-07-28).
     Since 2026-12-19 it says it is free software under the GNU GPL v3 and links to the
     license, the website, the source code and support; every link opens in the default
     browser or mail app.
-103. **No gate, one request** (2026-12-19, changed 2026-12-24). On a fresh copy with Accessibility already
+103. **No gate, one request** (2026-12-19, changed and verified 2026-12-24). On a fresh copy with Accessibility already
     granted and a desktop set to Tabbed, launching lays the desktop out at once: no setup
     window, the shortcuts work, and the status menu is the full menu. Without Accessibility,
     setup opens on the grant step and granting it starts the app. Little Snitch or
-    `nettop -p TabPanes` shows `api.github.com` at launch and once a day, and nothing else;
-    with *Check for updates* off, no connection at all. *Unverified on the live desktop.*
+    `nettop -p TabPanes` shows `api.github.com` at launch, once a day and each time
+    *Check for updates* is turned on, and nothing else; with it off, no connection at all.
 104. **Many tabs** (2026-12-13). Open 13 or more windows in one pane: every one has a tab.
     Then set Settings › Layout › *Minimum tab width* to 220, which overflows with a handful;
     the tab bar follows the stepper live. On the first tab there is only `»N`, on the last
