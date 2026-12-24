@@ -361,8 +361,8 @@ live desktop.
 TabPanes collects nothing. Its settings stay on your Mac, in
 `~/Library/Application Support/TabPanes`.
 
-It uses the internet for one thing: when it starts, and once a day while it runs, it asks
-GitHub for the number of the latest release. If that is newer than yours, the menu bar icon
+It uses the internet for one thing: when it starts, once a day while it runs, and when
+you turn the check on, it asks GitHub for the number of the latest release. If that is newer than yours, the menu bar icon
 gets a dot and its menu offers the download page. Nothing is downloaded or installed. The
 request carries no version, settings or identifier, only the name `TabPanes`. GitHub sees
 your IP address, as it does for any visit, and its privacy policy covers that. To stop it, turn off

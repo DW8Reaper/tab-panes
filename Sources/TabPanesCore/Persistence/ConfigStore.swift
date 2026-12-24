@@ -38,8 +38,8 @@ public struct Configuration: Codable, Equatable, Sendable {
     public var showTabCloseButtons: Bool
     /// Whether floating windows get a tab too. They are still never moved or resized.
     public var tabFloatingWindows: Bool
-    /// Whether to ask GitHub for a newer release, at launch and daily. The only thing that
-    /// makes the app use the network.
+    /// Whether to ask GitHub for a newer release: at launch, daily, and when this is turned
+    /// on. The only thing that makes the app use the network.
     public var checkForUpdates: Bool
 
     public init(
