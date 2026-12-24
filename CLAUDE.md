@@ -538,7 +538,7 @@ the dialog check behind the hold — must exclude `TabController.floatingTabs`. 
 `reconcile` drops returns to its old pane if it comes back** (`ColumnStacks.departed`), which is
 what survives toggling the setting, and applies to a window restored from the Dock too. Not
 pruned against the registry: that is on-screen only, so a minimized window looks closed.
-Unverified on the live desktop (spec items 108–109).
+Verified on the live desktop 2026-12-24 (spec items 108–109).
 
 **Tabs can also be dragged** (2026-12-05): along their own header to reorder, onto another
 pane's header to land between two of its tabs, or onto a pane *body* to join the end — any
