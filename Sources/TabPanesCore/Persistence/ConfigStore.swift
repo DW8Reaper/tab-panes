@@ -38,6 +38,9 @@ public struct Configuration: Codable, Equatable, Sendable {
     public var showTabCloseButtons: Bool
     /// Whether floating windows get a tab too. They are still never moved or resized.
     public var tabFloatingWindows: Bool
+    /// Whether to ask GitHub for a newer release, at launch and daily. The only thing that
+    /// makes the app use the network.
+    public var checkForUpdates: Bool
 
     public init(
         schemaVersion: Int = Configuration.currentSchemaVersion,
@@ -49,7 +52,8 @@ public struct Configuration: Codable, Equatable, Sendable {
         adoptNewWindows: Bool = true,
         closeTabOnMiddleClick: Bool = true,
         showTabCloseButtons: Bool = true,
-        tabFloatingWindows: Bool = false
+        tabFloatingWindows: Bool = false,
+        checkForUpdates: Bool = true
     ) {
         self.schemaVersion = schemaVersion
         self.spaces = spaces
@@ -61,6 +65,7 @@ public struct Configuration: Codable, Equatable, Sendable {
         self.closeTabOnMiddleClick = closeTabOnMiddleClick
         self.showTabCloseButtons = showTabCloseButtons
         self.tabFloatingWindows = tabFloatingWindows
+        self.checkForUpdates = checkForUpdates
     }
 
     /// Every field decoded leniently, with its default as the fallback.
@@ -85,9 +90,11 @@ public struct Configuration: Codable, Equatable, Sendable {
         closeTabOnMiddleClick = try container.decodeIfPresent(Bool.self, forKey: .closeTabOnMiddleClick) ?? fallback.closeTabOnMiddleClick
         showTabCloseButtons = try container.decodeIfPresent(Bool.self, forKey: .showTabCloseButtons) ?? fallback.showTabCloseButtons
         tabFloatingWindows = try container.decodeIfPresent(Bool.self, forKey: .tabFloatingWindows) ?? fallback.tabFloatingWindows
+        checkForUpdates = try container.decodeIfPresent(Bool.self, forKey: .checkForUpdates) ?? fallback.checkForUpdates
     }
 
-    /// Every preference back to its default, keeping `spaces` and `excludedBundleIDs`.
+    /// Every preference back to its default, keeping `spaces`, `excludedBundleIDs` and
+    /// `checkForUpdates`.
     ///
     /// "Reset all settings" means the things Settings edits — metrics, shortcuts, the
     /// options — and not the user's *arrangement*: each desktop's mode, pane tree
@@ -95,10 +102,11 @@ public struct Configuration: Codable, Equatable, Sendable {
     /// scatter every window on the next refresh. The Always Float list is kept too, and
     /// has its own reset (`resettingExclusions`): it is a list the user builds up app by
     /// app, and wanting the spacing back to default says nothing about wanting to rebuild
-    /// it. Built from `Configuration(...)` rather than field by field, so a preference
+    /// it. So is the update check: a reset must not put someone who turned it off back on
+    /// the network. Built from `Configuration(...)` rather than field by field, so a preference
     /// added later is reset without anyone remembering to list it here.
     public func resettingPreferences() -> Configuration {
-        Configuration(spaces: spaces, excludedBundleIDs: excludedBundleIDs)
+        Configuration(spaces: spaces, excludedBundleIDs: excludedBundleIDs, checkForUpdates: checkForUpdates)
     }
 
     /// The Always Float list back to `defaultExclusions`, and nothing else.

@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkeys = HotkeyManager()
     private let sleepWake = SleepWakeMonitor()
     private let aboutBox = AboutBox()
+    private let updates = UpdateChecker()
     private lazy var controller = TabController(
         store: store,
         displays: displays,
@@ -55,7 +56,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.onOpenInspector = { [weak self] in self?.showInspector() }
         menuBar.onOpenOnboarding = { [weak self] in self?.showOnboarding() }
         menuBar.onOpenAbout = { [weak self] in self?.aboutBox.show() }
+        menuBar.availableUpdate = { [updates] in updates.available }
         menuBar.onConfigurationChanged = { [weak self] in self?.applyConfiguration() }
+
+        updates.onChange = { [weak self] in self?.menuBar.refreshStatus() }
+        updates.setEnabled(store.configuration.checkForUpdates)
 
         controller.onModelChanged = { [weak self] in self?.menuBar.refreshStatus() }
         controller.onSuspensionChanged = { [weak self] in self?.suspensionChanged() }
@@ -164,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyConfiguration() {
         hotkeys.register(bindingsToRegister)
         controller.configurationChanged()
+        updates.setEnabled(store.configuration.checkForUpdates)
     }
 
     // MARK: - Hotkey actions
@@ -404,6 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hotkeys: hotkeys,
             dragMonitor: dragMonitor,
             sleepWake: sleepWake,
+            updates: updates,
             controller: controller,
             actionsLeftToMacOS: actionsLeftToMacOS
         )

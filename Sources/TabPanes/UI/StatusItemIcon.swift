@@ -1,6 +1,6 @@
 import AppKit
 
-/// The status-item glyph. **One mark, always, plus paused.**
+/// The status-item glyph. **One mark, always, plus paused and an update dot.**
 ///
 /// Two rounds of trying to make this say something about the current desktop, both
 /// abandoned, and the reasoning is worth keeping so it is not tried a third time:
@@ -27,15 +27,22 @@ import AppKit
 /// corner radius — which is what keeps it the same size as `paused` beside it.
 enum StatusItemIcon {
     /// A window with a tab strip, the first tab active. The app's mark.
-    static let tabbed: NSImage = {
+    static let tabbed = mark(dotted: false, description: "Tabbed layout")
+
+    /// The same mark with a dot: a newer release is out. Safe for the same reason `paused`
+    /// is — it is about the app, not about any one desktop.
+    static let updateAvailable = mark(dotted: true, description: "Tabbed layout, update available")
+
+    private static func mark(dotted: Bool, description: String) -> NSImage {
         let image = NSImage(size: canvas, flipped: false) { _ in
             draw()
+            if dotted { drawDot() }
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Tabbed layout"
+        image.accessibilityDescription = description
         return image
-    }()
+    }
 
     /// Paused outranks it. This one *is* safe to switch on, because a suspension is
     /// app-wide rather than per desktop — there is no display it could be wrong for,
@@ -50,6 +57,16 @@ enum StatusItemIcon {
     /// status item scales whatever it is given. Matching it exactly is what keeps the
     /// two states the same size.
     private static let canvas = CGSize(width: 18, height: 14)
+
+    /// Bottom right, and small enough that its ring stays clear of the tabs. The ring is cut
+    /// out of the frame: the image is a template, so there is no second colour to set the dot apart with.
+    private static func drawDot() {
+        let dot = CGRect(x: canvas.width - 5.4, y: 0.4, width: 5, height: 5)
+        NSGraphicsContext.current?.compositingOperation = .clear
+        NSBezierPath(ovalIn: dot.insetBy(dx: -1.3, dy: -1.3)).fill()
+        NSGraphicsContext.current?.compositingOperation = .sourceOver
+        NSBezierPath(ovalIn: dot).fill()
+    }
 
     private static func draw() {
         NSColor.black.set()

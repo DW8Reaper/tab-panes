@@ -178,6 +178,7 @@ Sources/TabPanesCore/       pure, AppKit-free, fully unit-tested
   Model/WindowNaming        every way a window is named: tab, menu title, log label
   Model/LoginItemEligibility which copy of the app may open at login (Applications only)
   Model/AccessibilityPane   the permission pane's name per macOS — renamed on 27
+  Model/ReleaseVersion      a release number, compared numerically; read from GitHub's reply
   Model/AppVersion          the bundle's version for Diagnostics, or why there is none
   Layout/TabStrip           which tabs a header draws, how wide, and which overflow
   Layout/TabSlots           the gaps between drawn tabs, as a dragged one sees them
@@ -200,6 +201,7 @@ Sources/TabPanes/
   Platform/DisplayRegistry  displays, UUIDs, AX-coordinate frames
   Platform/SpaceSwitcher    switching via macOS's own Mission Control shortcuts
   Platform/SleepWakeMonitor sleep, screens-off, lock and session switching
+  Platform/UpdateChecker    the only network code: is there a newer release on GitHub
   Platform/LoginItem        open at login via SMAppService.mainApp — macOS is its only record
   Platform/HotkeyManager    Carbon RegisterEventHotKey, suspend while recording
   Platform/EdgeFeedback     rate-limited beep at the ends of a directional walk
@@ -614,9 +616,13 @@ binding being absent — see the persistence trap below.
 ## License and network
 
 TabPanes is **GPL-3.0** (`LICENSE`, copied into the bundle by `build-app.sh`) and makes
-**no network request at all** — the README's Privacy section promises exactly that, so
-anything that would send or store a new kind of data changes that section in the same
-commit. There is no license state and no gate before managing starts.
+**one network request**: `UpdateChecker` asks GitHub for the latest full release, at launch
+and daily, and only reports it. The README's Privacy section says exactly what is sent and
+that turning the setting off means no connection at all, so anything that would send or
+store a new kind of data changes that section in the same commit. Leave the explicit
+`User-Agent` and `Accept-Language`: the defaults name the app and macOS versions and the
+user's languages. `resettingPreferences` keeps the setting, so a reset cannot undo an
+opt-out. A release marked *pre-release* on GitHub notifies nobody. There is no license state and no gate before managing starts.
 
 **An agent has no Edit menu, so ⌘V does nothing in a plain `NSTextField`.** The editing
 shortcuts arrive through the Edit menu and `NSApp.mainMenu` is nil here; any text field
@@ -999,8 +1005,8 @@ assert that everywhere; repointing it at `controller.activeDisplay` **also did n
 work on the live desktop** and is an unresolved question — `Diagnostics → active menu
 bar` prints how that resolved so the next person can check whether the identifier
 tracks at all when focus moves. So: `UI/StatusItemIcon.swift` is **one drawn mark**
-(a window with a two-tab strip) plus `pause.rectangle`, which is safe to switch on
-because a suspension is app-wide. Desktop state lives in the tooltip and the menu
+(a window with a two-tab strip), the same with an update dot, and `pause.rectangle` — safe to
+switch on because an update and a suspension are both app-wide. Desktop state lives in the tooltip and the menu
 header, which **name the display they mean** and so cannot mislead. Drawn because no
 SF Symbol says "tab strip with one tab active"; built to `macwindow`'s 18×14 metrics;
 two tabs, not three, because a third collapses into a dot at 16 pt. Both of those came
