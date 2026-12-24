@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Reset preferences")
 struct ResetPreferencesTests {
-    @Test("every preference returns to its default; spaces and the float list are kept")
+    @Test("every preference returns to its default; spaces, the float list and the update check are kept")
     func resetKeepsSpaces() {
         let key = SpaceKey(displayUUID: "DISPLAY-UUID", spaceUUID: "SPACE-UUID")
         var configuration = Configuration()
@@ -18,6 +18,7 @@ struct ResetPreferencesTests {
         configuration.closeTabOnMiddleClick = false
         configuration.showTabCloseButtons = false
         configuration.tabFloatingWindows = true
+        configuration.checkForUpdates = false
 
         let reset = configuration.resettingPreferences()
 
@@ -28,6 +29,7 @@ struct ResetPreferencesTests {
         var expected = Configuration()
         expected.spaces = configuration.spaces
         expected.excludedBundleIDs = configuration.excludedBundleIDs
+        expected.checkForUpdates = false
         #expect(reset == expected)
     }
 

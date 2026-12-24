@@ -43,6 +43,7 @@ struct ConfigStoreTests {
             configuration.closeTabOnMiddleClick = false
             configuration.showTabCloseButtons = false
             configuration.tabFloatingWindows = true
+            configuration.checkForUpdates = false
         }
 
         let reloaded = ConfigStore(directory: directory)
@@ -61,6 +62,7 @@ struct ConfigStoreTests {
         #expect(!reloaded.configuration.closeTabOnMiddleClick)
         #expect(!reloaded.configuration.showTabCloseButtons)
         #expect(reloaded.configuration.classifier.tabsFloatingWindows)
+        #expect(!reloaded.configuration.checkForUpdates)
         #expect(reloaded.configuration == store.configuration)
     }
 
@@ -306,6 +308,7 @@ struct ConfigStoreTests {
         #expect(store.configuration.closeTabOnMiddleClick)
         #expect(store.configuration.showTabCloseButtons)
         #expect(!store.configuration.tabFloatingWindows)
+        #expect(store.configuration.checkForUpdates)
     }
 
     @Test("middle-click close survives a save/load round trip")

@@ -2011,7 +2011,7 @@ Two different questions, previously conflated:
 
 #### The status item's icon — `UI/StatusItemIcon.swift`
 
-**One mark, always, plus paused.** The icon says nothing about the current desktop.
+**One mark, always, plus paused and an update dot.** The icon says nothing about the current desktop.
 Two attempts to make it, both abandoned; the reasoning is here so it is not tried a
 third time.
 
@@ -2051,6 +2051,10 @@ can mislead the way the icon did.
 - **paused** — `pause.rectangle`, which outranks it. Safe to switch on where the mode
   was not, because a suspension is app-wide rather than per desktop: there is no
   display it could be wrong for.
+- **the mark with a dot** — a newer release is out (2026-12-24). App-wide too, so safe for
+  the same reason; paused outranks it. The image is a template and has no second colour, so
+  the dot stands apart by a ring cut out of the frame. 5 pt: at 6 the ring cut into the
+  second tab.
 
 The mark is **drawn**, because nothing in SF Symbols says "tab strip with one tab
 active": the near misses are a split rectangle (the column count again) or a solid
@@ -2458,12 +2462,38 @@ queue took over ten minutes that day, so "a few minutes" is the usual case, not 
 ### License — `LICENSE`
 
 TabPanes is free software under the **GNU GPL v3** (2026-12-19). It replaced a paid license
-with an online key check, and with it the only network request the app made: **TabPanes
-connects to nothing.** There is no agreement to accept, no reminder and no license state —
+with an online key check. The only network request is the update check below. There is no agreement to accept, no reminder and no license state —
 `AppDelegate.applicationDidFinishLaunching` registers the shortcuts and starts managing (or
 shows setup, without Accessibility) straight away. `build-app.sh` copies `LICENSE` into the
 bundle's `Resources`, since the GPL travels with every copy of the binary, and the
 `Info.plist` copyright line says the same in one sentence.
+
+### Update check — `Platform/UpdateChecker.swift`
+
+Added 2026-12-24. At launch and every 24 hours, one `GET` of
+`api.github.com/repos/DW8Reaper/tab-panes/releases/latest`, and a notice if its tag is a
+higher number than the running version (`ReleaseVersion`, compared numerically). The notice
+is a dot on the status icon, a line in its tooltip and *Update available: N…* at the top of
+the menu, which opens the release page. **It never downloads or installs anything.**
+
+- **No authentication.** The endpoint is public. Unauthenticated calls are limited to 60 an
+  hour *per IP address* (measured), so users do not share a limit; a busy shared address
+  can still get a 403, which waits for the next day's check.
+- **Pre-releases are ignored**, by GitHub: `releases/latest` skips them, and is a **404 when
+  nothing else is published**. That was the case on the day this was written, with 0.3.0
+  marked as a pre-release. A 404 therefore means "no full release", not an error.
+- **Daily as well as at launch**, because an app opened at login runs for weeks. The request
+  waits for connectivity, up to an hour, since at login we are usually ahead of the Wi-Fi.
+- **What is sent** is the bare name `TabPanes` as the User-Agent, which GitHub requires.
+  URLSession's defaults would name the app version, the macOS version and the user's
+  languages, so `User-Agent` and `Accept-Language` are both set. The session is ephemeral.
+  Checked against a local server that printed the headers.
+- **The address opened is ours**, `AppLinks.latestRelease`, never one from the reply.
+- **On by default** (`Configuration.checkForUpdates`), with a checkbox in Settings › General.
+  Turning it off cancels a request in flight and removes the notice. *Reset All Settings*
+  keeps the choice: a reset must not put someone who opted out back on the network.
+- **Failures are quiet**: the log and Diagnostics' `update check` line. A failure keeps an
+  update already found. An unbundled build has no version and never checks.
 
 ## Keyboard shortcuts
 
@@ -3280,12 +3310,12 @@ Added with the header buttons' own tooltips (2026-07-28).
     Since 2026-12-19 it says it is free software under the GNU GPL v3 and links to the
     license, the website, the source code and support; every link opens in the default
     browser or mail app.
-103. **No network, no gate** (2026-12-19). On a fresh copy with Accessibility already
+103. **No gate, one request** (2026-12-19, changed 2026-12-24). On a fresh copy with Accessibility already
     granted and a desktop set to Tabbed, launching lays the desktop out at once: no setup
     window, the shortcuts work, and the status menu is the full menu. Without Accessibility,
     setup opens on the grant step and granting it starts the app. Little Snitch or
-    `nettop -p TabPanes` shows no connection for the whole session. *Unverified on the live
-    desktop.*
+    `nettop -p TabPanes` shows `api.github.com` at launch and once a day, and nothing else;
+    with *Check for updates* off, no connection at all. *Unverified on the live desktop.*
 104. **Many tabs** (2026-12-13). Open 13 or more windows in one pane: every one has a tab.
     Then set Settings › Layout › *Minimum tab width* to 220, which overflows with a handful;
     the tab bar follows the stepper live. On the first tab there is only `»N`, on the last
@@ -3324,6 +3354,14 @@ Added with the header buttons' own tooltips (2026-07-28).
     the same day: the dialog's tab comes and goes almost at once.
 109. **Back from the Dock** (verified 2026-12-24). With two panes, minimize a window of
     the fuller one and restore it: it returns to that pane, not to the emptier one.
+110. **Update notice** (2026-12-24). Needs a full release on GitHub newer than the running
+    build: build with a lower number in `VERSION` to get one. Within seconds of launch the
+    icon has a dot on every menu bar, the tooltip has a second line, and the menu starts with
+    *Update available*, which opens the release page. Untick Settings › General › *Check for
+    updates*: dot and line go at once. Tick it: they return. Untick it, *Reset All
+    Settings*: still unticked. Launch offline: no message, and the notice appears once
+    connected. *Unverified on the live desktop; the checker itself was run against a local
+    server and GitHub.*
 
 #### What the log records, and why the tab model is in it
 

@@ -11,6 +11,7 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     var onOpenOnboarding: (() -> Void)?
     var onOpenAbout: (() -> Void)?
     var onConfigurationChanged: (() -> Void)?
+    var availableUpdate: (() -> ReleaseVersion?)?
 
     private let store: ConfigStore
     private let controller: TabController
@@ -99,10 +100,12 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
         // One mark on every menu bar, whatever each desktop is doing. A single
         // `NSStatusItem` is mirrored to all of them, so anything desktop-specific here
         // is wrong on some display by construction — see `StatusItemIcon`.
-        button.image = StatusItemIcon.tabbed
+        let update = availableUpdate?()
+        button.image = update == nil ? StatusItemIcon.tabbed : StatusItemIcon.updateAvailable
         // The tooltip is where the current desktop *is* described, and it names the
         // display it means, so it cannot mislead the way the icon did.
         button.toolTip = summary(display: iconDisplay, key: iconKey)
+            + (update.map { "\nTabPanes \($0) is available" } ?? "")
     }
 
     /// Always names its display, which is what lets the tooltip and the menu header
@@ -159,6 +162,14 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
             let restore = NSMenuItem(title: "Restore layout now", action: #selector(restoreNow), keyEquivalent: "")
             restore.target = self
             menu.addItem(restore)
+            menu.addItem(.separator())
+        }
+
+        if let update = availableUpdate?() {
+            let item = NSMenuItem(title: "Update available: \(update)…", action: #selector(openLatestRelease), keyEquivalent: "")
+            item.target = self
+            item.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
+            menu.addItem(item)
             menu.addItem(.separator())
         }
 
@@ -346,5 +357,6 @@ final class MenuBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
     @objc private func openDiagnostics() { onOpenDiagnostics?() }
     @objc private func openInspector() { onOpenInspector?() }
     @objc private func openOnboarding() { onOpenOnboarding?() }
+    @objc private func openLatestRelease() { NSWorkspace.shared.open(AppLinks.latestRelease) }
     @objc private func openAbout() { onOpenAbout?() }
 }

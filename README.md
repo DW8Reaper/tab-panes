@@ -33,7 +33,7 @@ has. These goals decide which contributions are accepted.
 | Bug fixes, and support for apps that resize or raise oddly | A new layout or placement model |
 | Better keyboard or mouse navigation of tabs, panes and desktops | Rule systems that match on titles, sizes or patterns |
 | Better defaults, and changes that remove a setting | Settings for what a good default could handle |
-| Clearer messages, diagnostics and documentation | Anything that needs Screen Recording, SIP turned off, or a network connection |
+| Clearer messages, diagnostics and documentation | Anything that needs Screen Recording, SIP turned off, or a network connection beyond the update check |
 
 If you are not sure a feature fits, [open an issue](https://github.com/DW8Reaper/tab-panes/issues)
 before writing the code.
@@ -149,6 +149,10 @@ xcrun notarytool store-credentials passwords-notary \
 (`NOTARY_PROFILE` names a different profile.) An image built without `--notarize`, or
 ad-hoc, is blocked on another Mac's first open: System Settings › Privacy & Security ›
 **Open Anyway**.
+
+**Publishing.** The update check looks at GitHub's latest *full* release. One marked as a
+pre-release, or a tag with no release, notifies nobody. The release's tag has to be the
+version number, such as `0.4.0`.
 
 The app icon is **drawn, not stored**: `scripts/make-icon.swift` renders every size
 in the iconset at its native pixel dimensions rather than downsampling one image.
@@ -354,8 +358,15 @@ live desktop.
 
 ## Privacy
 
-TabPanes collects nothing and never connects to the internet. Its settings stay on your
-Mac, in `~/Library/Application Support/TabPanes`.
+TabPanes collects nothing. Its settings stay on your Mac, in
+`~/Library/Application Support/TabPanes`.
+
+It uses the internet for one thing: when it starts, and once a day while it runs, it asks
+GitHub for the number of the latest release. If that is newer than yours, the menu bar icon
+gets a dot and its menu offers the download page. Nothing is downloaded or installed. The
+request carries no version, settings or identifier, only the name `TabPanes`. GitHub sees
+your IP address, as it does for any visit, and its privacy policy covers that. To stop it, turn off
+**Settings › General › Check for updates**; TabPanes then never connects to the internet.
 
 What you share yourself is outside the app. A GitHub issue is public, and GitHub's
 privacy policy covers it. Diagnostics, `--inspect` and the log name your apps and include

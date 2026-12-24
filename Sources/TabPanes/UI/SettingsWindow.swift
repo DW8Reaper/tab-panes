@@ -116,13 +116,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
         loginItemControl = control
         container.addSubview(control)
 
+        let updates = NSButton(checkboxWithTitle: "Check for updates", target: self, action: #selector(toggleUpdateCheck(_:)))
+        updates.state = store.configuration.checkForUpdates ? .on : .off
+        updates.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(updates)
+        let updatesNote = NSTextField(wrappingLabelWithString:
+            "Asks GitHub for the latest release when TabPanes starts and once a day. A new one shows up in "
+                + "the menu bar; nothing is downloaded or installed. This is the only time TabPanes uses the internet.")
+        updatesNote.font = .systemFont(ofSize: 11)
+        updatesNote.textColor = .secondaryLabelColor
+        updatesNote.preferredMaxLayoutWidth = 540
+        updatesNote.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(updatesNote)
+
         let reset = NSButton(title: "Reset All Settings…", target: self, action: #selector(confirmReset))
         reset.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(reset)
         let resetNote = NSTextField(wrappingLabelWithString:
             "Spacing, keyboard shortcuts and the Layout options go back to their defaults. "
-                + "Each desktop's panes and the windows in them are kept, and so are Open at login "
-                + "and the Always Float list, which has its own reset on its tab.")
+                + "Each desktop's panes and the windows in them are kept, and so are Open at login, "
+                + "Check for updates and the Always Float list, which has its own reset on its tab.")
         resetNote.font = .systemFont(ofSize: 11)
         resetNote.textColor = .secondaryLabelColor
         resetNote.preferredMaxLayoutWidth = 540
@@ -138,7 +151,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
             control.topAnchor.constraint(equalTo: container.topAnchor, constant: 16),
             control.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             control.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -16),
-            reset.topAnchor.constraint(equalTo: control.bottomAnchor, constant: 28),
+            updates.topAnchor.constraint(equalTo: control.bottomAnchor, constant: 20),
+            updates.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            updatesNote.topAnchor.constraint(equalTo: updates.bottomAnchor, constant: 6),
+            updatesNote.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            updatesNote.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -16),
+            reset.topAnchor.constraint(equalTo: updatesNote.bottomAnchor, constant: 28),
             reset.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             resetNote.topAnchor.constraint(equalTo: reset.bottomAnchor, constant: 6),
             resetNote.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18),
@@ -147,6 +165,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
             about.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
         ])
         return container
+    }
+
+    @objc private func toggleUpdateCheck(_ sender: NSButton) {
+        store.mutate { $0.checkForUpdates = sender.state == .on }
+        onChange?()
     }
 
     @objc private func showAbout() { onShowAbout?() }
@@ -158,7 +181,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate, NSTableViewDat
         let alert = NSAlert()
         alert.messageText = "Reset all settings to their defaults?"
         alert.informativeText = "Spacing, keyboard shortcuts and the Layout options are reset. "
-            + "Each desktop's panes and the windows in them are kept, and so are Open at login and the Always Float list."
+            + "Each desktop's panes and the windows in them are kept, and so are Open at login, Check for updates and the Always Float list."
         alert.alertStyle = .warning
         let resetButton = alert.addButton(withTitle: "Reset")
         resetButton.hasDestructiveAction = true

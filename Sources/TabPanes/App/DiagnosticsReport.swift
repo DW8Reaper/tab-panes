@@ -14,6 +14,7 @@ struct DiagnosticsReport {
     let hotkeys: HotkeyManager
     let dragMonitor: DragMonitor
     let sleepWake: SleepWakeMonitor
+    let updates: UpdateChecker
     let controller: TabController
     /// Bindings deliberately not registered because macOS handles that chord itself —
     /// decided by `AppDelegate`, which registers the rest.
@@ -27,6 +28,7 @@ struct DiagnosticsReport {
         lines.append("TabPanes — diagnostics")
         lines.append(String(repeating: "─", count: 60))
         lines.append("  version            \(AppVersion.summary(infoDictionary: Bundle.main.infoDictionary))")
+        lines.append("  update check       \(updates.status)")
         lines.append("")
         lines.append("permissions")
         lines.append("  accessibility      \(AXBridge.isTrusted ? "granted" : "NOT GRANTED")")
