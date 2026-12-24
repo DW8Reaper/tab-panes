@@ -51,6 +51,9 @@ final class TabController {
     /// Redraws the furniture once a floating window stops moving; see
     /// `handleUserMovedWindow`.
     private let furnitureFollow = Debouncer()
+    /// Redraws the tab labels once a burst of renames stops. Terminals retitle on
+    /// every command and a build can retitle continuously; one redraw per burst.
+    private let titleFollow = Debouncer()
     /// Pending after a deliberate raise; see `raiseAfterRefresh`.
     private let focusEchoSettle = Debouncer()
     /// Long enough for every echo of two raises to arrive — the 2026-12-05 log shows
@@ -128,6 +131,7 @@ final class TabController {
         windows.onChange = { [weak self] in self?.refresh(reason: "windows changed") }
         windows.onFocusChanged = { [weak self] windowID in self?.handleFocusChanged(windowID) }
         windows.onUserMovedWindow = { [weak self] windowID in self?.handleUserMovedWindow(windowID) }
+        windows.onTitleChanged = { [weak self] windowID in self?.handleTitleChanged(windowID) }
         spaces.onActiveSpaceChanged = { [weak self] in self?.spaceDidChange() }
         displays.onChange = { [weak self] in self?.handleDisplayChange() }
         sleepWake.onSuspend = { [weak self] reason in self?.gate.suspend(reason: reason) }
@@ -1283,6 +1287,14 @@ final class TabController {
         // Echoes of our own raises; the settle re-reads the real focus once they stop.
         guard !focusEchoSettle.isPending else { return }
         applyFocus(focusedWindowID)
+    }
+
+    /// A window renamed itself. Its snapshot already holds the new title; only the
+    /// headers draw it, so they are all that is redrawn — no layout, no raise. A
+    /// window in no pane changes nothing anyone can see.
+    private func handleTitleChanged(_ windowID: WindowID) {
+        guard !gate.isSuspended, model.owner(of: windowID) != nil else { return }
+        titleFollow.schedule(after: 0.2) { [weak self] in self?.refreshTabPanels() }
     }
 
     /// Raise the window the user just moved, after the refresh that moved it.
